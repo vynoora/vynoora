@@ -1,0 +1,76 @@
+/* Vynoora palette: navy, ocean blue, gold, ivory, white and deep green. */
+:root {
+  --navy: #101F35;
+  --ocean: #193C50;
+  --gold: #C6A66B;
+  --ivory: #F5F1E8;
+  --white: #FFFFFF;
+  --deep-green: #103D35;
+  --ink: var(--navy);
+  --muted: #4B5D68;
+  --forest: var(--deep-green);
+  --green: var(--ocean);
+  --paper: var(--white);
+  --soft: var(--ivory);
+  --lime: var(--ivory);
+  --line: #C6A66B40;
+  --accent-ink: #80632E;
+  --shadow: 0 16px 40px #101F3510;
+}
+
+body { background: var(--white); color: var(--navy); }
+.siteHeader { background: var(--white); border-bottom-color: var(--line); }
+.announcement { background: var(--ocean); color: var(--white); }
+.announcementContent > span { color: var(--white); }
+.navLinks { color: var(--navy); }
+.navLinks a:hover { color: var(--deep-green); }
+.eyebrow { color: var(--accent-ink); }
+.primaryBtn, .complaintSubmit { background: var(--deep-green); color: var(--white); }
+.primaryBtn:hover, .complaintSubmit:hover { background: var(--ocean); }
+.secondaryBtn { color: var(--ocean); border-color: var(--gold); }
+.secondaryBtn:hover { background: var(--ivory); }
+.campaignCarousel { background: var(--ivory); }
+.campaignCopy h1, .campaignCopy h2 { color: var(--navy); }
+.campaignCopy h1 em, .campaignCopy h2 em { color: var(--ocean); }
+.campaignCopy .primaryBtn, .productBody .primaryBtn { background: var(--deep-green); color: var(--white); }
+.campaignCopy .primaryBtn:hover, .productBody .primaryBtn:hover { background: var(--ocean); }
+.campaignControls { background: #FFFFFFED; border: 1px solid var(--line); }
+.campaignControls > button { color: var(--ocean); }
+.campaignDots button { background: #C6A66B70; }
+.campaignDots button[aria-current='true'] { background: var(--ocean); }
+.categoryGrid button.active, .cureOption.selected { background: var(--ocean); color: var(--white); border-color: var(--ocean); }
+.categoryGrid button.active span { color: var(--deep-green); }
+.cureOption.selected small { color: var(--white); }
+.promoBadge { background: var(--gold); color: var(--navy); }
+.commitmentsIntro h2, .commitmentCard h3, .reviewsHero h1 { color: var(--navy); }
+.commitmentsIntro h2 em, .reviewsHero h1 em, .packsPageIntro h1 em, .complaintPageIntro h1 em { color: var(--deep-green); }
+.commitmentsIntro .eyebrow, .commitmentCard .commitmentCaption { color: var(--accent-ink); }
+.commitmentsMonogram { color: var(--deep-green); border-color: var(--gold); }
+.commitmentIcon, .adminShortcutIcon { color: var(--deep-green); background: var(--ivory); }
+.reviewStars, .reviewQuoteMark, .reviewSignature { color: var(--gold); }
+.reviewStars svg { stroke: var(--accent-ink); }
+.qualityCopy .arabicNote { color: var(--ocean); }
+.reviewAvatar-0 { background: var(--ivory); color: var(--ocean); }
+.reviewAvatar-1 { background: #103D3510; color: var(--deep-green); }
+.reviewAvatar-2 { background: #193C5010; color: var(--navy); }
+.adminQuickAccess > a:hover { border-color: var(--gold); background: var(--ivory); }
+.orderQuickActions .orderConfirm { background: var(--deep-green); border-color: var(--deep-green); }
+.orderPhone { color: var(--ocean); }
+.orderCall, .complaintReceipt { color: var(--deep-green); background: #103D350A; border-color: #103D3526; }
+.orderStat.status-new, .orderBadge.status-new { background: #193C5010; color: var(--ocean); }
+.orderStat.status-confirmed, .orderBadge.status-confirmed { background: var(--ivory); color: var(--accent-ink); }
+.orderStat.status-delivered, .orderBadge.status-delivered { background: #103D3510; color: var(--deep-green); }
+.formSuccess { color: var(--deep-green) !important; background: #103D3510; }
+.complaintReturnNote { border-left-color: var(--gold); }
+.footer { background: var(--navy); color: var(--white); }
+.footerLogo { background: transparent; }
+.footerLogo img { filter: grayscale(1) invert(1); mix-blend-mode: screen; }
+.footer a:hover { color: var(--gold); }
+.backTop { background: var(--deep-green); }
+.search:focus, .filterInput:focus, input:focus, textarea:focus, select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px #C6A66B24; }
+::selection { background: #C6A66B50; color: var(--navy); }
+
+@media (max-width: 700px) {
+  .mobileMenuToggle { color: var(--ocean); border-color: var(--line); background: var(--ivory); }
+  .siteHeader .navLinks a:hover, .siteHeader .navLinks a:focus-visible { color: var(--deep-green); background: var(--ivory); }
+}
