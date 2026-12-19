@@ -145,6 +145,7 @@ export async function loginAdmin(email, password) {
 }
 
 export async function saveProduct(token, product) {
+  if (!hasFirebase && import.meta.env?.PROD) throw new Error('Les produits partagés ne sont pas configurés. Configurez Firebase sur Netlify avant de modifier les produits.')
   const saved = { ...product, updatedAt: new Date().toISOString() }
   await putDoc('products', product.id, saved, token)
   return saved

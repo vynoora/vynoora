@@ -265,6 +265,10 @@ html { scroll-padding-top: 160px; }
 .thumbs button { width: 66px; border-radius: 12px; }
 .thumbs button[aria-pressed='true'] { border-color: var(--green); }
 .detailCopy { min-width: 0; }
+.productDescription, .productBenefits { margin-top: 28px; min-width: 0; }
+.productDescription h2, .productBenefits h2 { font-size: 20px; margin: 0 0 12px; }
+.productDescription p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; }
+.productBenefits li { overflow-wrap: anywhere; white-space: pre-wrap; }
 .detailCopy h1 { font-size: clamp(30px, 3.4vw, 48px); line-height: 1.15; font-weight: 600; letter-spacing: -.035em; }
 .detailPrice { margin-top: 25px; }
 .detailPrice strong { font-size: 29px; color: var(--ink); }
