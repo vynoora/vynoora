@@ -57,6 +57,7 @@ async function request(path, options = {}) {
   const token = options.token
   const response = await fetch(`${baseUrl}${path}${path.includes('?') ? '&' : '?'}key=${config.apiKey}`, {
     ...options,
+    cache: 'no-store',
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -290,6 +291,7 @@ export function listenSiteSettings(callback, onError = () => {}) {
 
 export async function saveSiteSettings(token, input) {
   if (!token) throw new Error('Connectez-vous à l’administration.')
+  if (!hasFirebase && import.meta.env?.PROD) throw new Error('Les réglages partagés ne sont pas configurés. Configurez Firebase sur Netlify avant de modifier le site.')
   const settings = { ...validateSiteSettings(input), updatedAt: new Date().toISOString() }
   if (hasFirebase) await putDoc('settings', 'storefront', settings, token)
   else localStorage.setItem(settingsKey, JSON.stringify(settings))
