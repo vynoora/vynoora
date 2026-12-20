@@ -16,6 +16,7 @@ import { parseImageLinks } from './productImages'
 import { isPack } from './purchase'
 import PackComposer from './PackComposer'
 import { buildPackItems } from './packContents'
+import { productPath, resolveProductRoute } from './productRoutes'
 import {
   listenSiteSettings,
   saveSiteSettings,
@@ -31,7 +32,7 @@ import {
   loginAdmin,
   saveProduct,
 } from './firebaseRest'
-import { brandInfo, categories, defaultProducts, faqs } from './storeData'
+import { brandInfo, categories, faqs } from './storeData'
 
 const money = new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD', maximumFractionDigits: 0 })
 const pathFromLocation = () => (window.location.pathname === '/' ? '/' : window.location.pathname)
@@ -54,7 +55,9 @@ function navigate(path) {
 
 function App() {
   const [route, setRoute] = useState(pathFromLocation())
-  const [products, setProducts] = useState(defaultProducts)
+  const [products, setProducts] = useState([])
+  const [productsLoading, setProductsLoading] = useState(true)
+  const [productsError, setProductsError] = useState('')
   const [orders, setOrders] = useState([])
   const [complaints, setComplaints] = useState([])
   const [complaintsError, setComplaintsError] = useState('')
@@ -74,13 +77,12 @@ function App() {
     return () => window.removeEventListener('popstate', onRoute)
   }, [])
 
-  useEffect(() => listenProducts(setProducts), [])
+  useEffect(() => listenProducts(items => { setProducts(items); setProductsLoading(false) }, error => { setProductsError(error); if (error) setProductsLoading(false) }), [])
   useEffect(() => listenSiteSettings(setSiteSettings, setSiteSettingsError), [])
 
   useEffect(() => {
     if (!admin) return undefined
-    return listenAdminData(admin, ({ products: liveProducts, orders: liveOrders }) => {
-      setProducts(liveProducts.length ? liveProducts : defaultProducts)
+    return listenAdminData(admin, ({ orders: liveOrders }) => {
       setOrders(liveOrders)
     })
   }, [admin])
@@ -104,8 +106,8 @@ function App() {
     })
   }, [products, activeCategory, query])
 
-  const productSlug = route.startsWith('/produit/') ? route.replace('/produit/', '') : ''
-  const selectedProduct = products.find((product) => product.slug === productSlug)
+  const matchingProducts = resolveProductRoute(route, products)
+  const selectedProduct = matchingProducts.length === 1 ? matchingProducts[0] : null
   const showToast = (message) => setToast(message)
 
   const page = route.startsWith('/admin') ? (
@@ -157,6 +159,8 @@ function App() {
         if (result.product) setProducts(current => current.map(item => item.id === result.product.id ? result.product : item))
       }}
     />
+  ) : route.startsWith('/produit/') && !selectedProduct && (productsLoading || productsError) ? (
+    <main className="section" role="status">{productsError || 'Chargement du produit…'}</main>
   ) : route.startsWith('/produit/') && selectedProduct ? (
     <ProductPurchase
       key={selectedProduct.id}
@@ -166,6 +170,8 @@ function App() {
         showToast('Commande recue. Nous vous contacterons rapidement.')
       }}
     />
+  ) : route.startsWith('/produit/') ? (
+    <main className="section"><h1>{matchingProducts.length > 1 ? 'Choisissez votre produit' : 'Produit introuvable'}</h1><p>{matchingProducts.length > 1 ? 'Ce lien correspond à plusieurs produits. Sélectionnez celui que vous souhaitez consulter.' : 'Ce produit est indisponible ou le lien a changé.'}</p>{matchingProducts.length > 1 && <div className="productGrid">{matchingProducts.map(product => <ProductCard key={product.id} product={product} />)}</div>}<Link to="/" className="secondaryBtn">Retour à l’accueil</Link></main>
   ) : route === '/reclamation' ? (
     <ComplaintPage products={products} onSubmit={createComplaint} />
   ) : route === '/packs' ? (
@@ -183,6 +189,7 @@ function App() {
   return (
     <>
       <Header query={query} setQuery={setQuery} announcements={siteSettings.announcements} />
+      {productsError && <p className="productsLoadError" role="status">{productsError}</p>}
       {page}
       <Footer settings={siteSettings} />
       <a className="whatsappFloat" href={whatsappLink(siteSettings.whatsapp)} target="_blank" rel="noopener noreferrer" aria-label="Contacter Vynoora sur WhatsApp"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 11.5a9 9 0 0 1-13.5 7.8L3 21l1.7-4.5A9 9 0 1 1 21 11.5Z" /><path d="M8 7c0 5 4 9 9 9l1-3-3-1-1 2c-2-1-3-2-4-4l2-1-1-3Z" /></svg><span>WhatsApp</span></a>
@@ -282,7 +289,7 @@ function ProductCard({ product }) {
   const isOut = Number(product.stock || 0) <= 0
   return (
     <article className="productCard">
-      <button type="button" className="imageButton" onClick={() => navigate(`/produit/${product.slug}`)}>
+      <button type="button" className="imageButton" onClick={() => navigate(productPath(product))}>
         <ProductImage images={product.images} alt={product.name} loading="lazy" width="600" height="600" />
       </button>
       <div className="productBody">
@@ -291,7 +298,7 @@ function ProductCard({ product }) {
         {isPack(product) && product.packItems?.length > 0 && <p className="packCardContents">{product.packItems.reduce((sum, item) => sum + Number(item.quantity), 0)} produits inclus · {product.packItems.map(item => `${item.quantity} × ${item.name.replace(/^VYNOORA\s*/i, '')}`).join(' + ')}</p>}
         <div className="priceRow"><strong>{money.format(product.price)}</strong></div>
         {isOut && <div className="stockLine">Rupture de stock</div>}
-        <Link className={isOut ? 'primaryBtn disabled' : 'primaryBtn'} to={`/produit/${product.slug}`}>{isPack(product) ? 'Découvrir le pack' : 'Voir le produit'}</Link>
+        <Link className={isOut ? 'primaryBtn disabled' : 'primaryBtn'} to={productPath(product)}>{isPack(product) ? 'Découvrir le pack' : 'Voir le produit'}</Link>
       </div>
     </article>
   )

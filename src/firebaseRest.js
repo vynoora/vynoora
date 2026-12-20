@@ -50,7 +50,7 @@ function fromValue(value) {
 function decodeDoc(doc) {
   const id = doc.name.split('/').pop()
   const fields = Object.fromEntries(Object.entries(doc.fields || {}).map(([key, value]) => [key, fromValue(value)]))
-  return { id, ...fields }
+  return { ...fields, id }
 }
 
 async function request(path, options = {}) {
@@ -104,13 +104,21 @@ async function removeDoc(collection, id, token) {
   await request(`/${collection}/${id}`, { method: 'DELETE', token })
 }
 
-export function listenProducts(callback) {
+export function listenProducts(callback, onError = () => {}) {
   let active = true
+  let pending = false
   const load = async () => {
-    const products = await getCollection('products')
-    if (active && products.length) callback(products)
+    if (pending) return
+    pending = true
+    try {
+      if (!hasFirebase && import.meta.env?.PROD) throw new Error('Firebase non configuré')
+      const products = await getCollection('products')
+      if (active) { callback(products); onError('') }
+    } catch {
+      if (active) onError('Les produits sont temporairement indisponibles. Nouvelle tentative en cours.')
+    } finally { pending = false }
   }
-  load().catch(() => callback(defaultProducts))
+  load()
   const timer = window.setInterval(load, 15000)
   return () => {
     active = false
@@ -124,8 +132,9 @@ export function listenAdminData(token, callback) {
     const [products, orders] = await Promise.all([getCollection('products', token), getCollection('orders', token)])
     if (active) callback({ products, orders: orders.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))) })
   }
-  load()
-  const timer = window.setInterval(load, 10000)
+  const refresh = () => load().catch(() => {})
+  refresh()
+  const timer = window.setInterval(refresh, 10000)
   return () => {
     active = false
     window.clearInterval(timer)
