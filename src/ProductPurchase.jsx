@@ -5,7 +5,7 @@ import { availableImages, productImages } from './productImages'
 
 const money = new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD', maximumFractionDigits: 2 })
 
-export default function ProductPurchase({ product, onOrder }) {
+export default function ProductPurchase({ product, onOrder, catalogueReady = true }) {
   const [activeImage, setActiveImage] = useState(product.images?.[0])
   const [failedImages, setFailedImages] = useState([])
   const [form, setForm] = useState({ name: '', phone: '', city: '', address: '' })
@@ -53,6 +53,7 @@ export default function ProductPurchase({ product, onOrder }) {
         {product.benefits?.length > 0 && <section className="productBenefits" aria-labelledby="product-benefits-title"><h2 id="product-benefits-title">Bienfaits</h2><ul className="cleanList">{product.benefits.map((benefit, index) => <li key={index} dir="auto">{benefit}</li>)}</ul></section>}
         <form id="commande" className="orderForm" onSubmit={async event => {
           event.preventDefault()
+          if (!catalogueReady) { setError('Vérification des produits en cours. Réessayez dans un instant.'); return }
           setError(''); setSuccess(false); setSending(true)
           try {
             const selection = purchaseSummary(product, bundleQuantity, months)
@@ -65,7 +66,8 @@ export default function ProductPurchase({ product, onOrder }) {
           {Object.entries({ name: 'Nom complet', phone: 'Téléphone', city: 'Ville', address: 'Adresse' }).map(([key, label]) => <label className="orderField" key={key}>{label}<input required type={key === 'phone' ? 'tel' : 'text'} autoComplete={{ name: 'name', phone: 'tel', city: 'address-level2', address: 'street-address' }[key]} value={form[key]} onChange={event => setForm({ ...form, [key]: event.target.value })} /></label>)}
           {cures && <p>Votre sélection : {months} mois × {bundleQuantity} cure{bundleQuantity > 1 ? 's' : ''} · {quantity} flacon{quantity > 1 ? 's' : ''}</p>}
           {error && <p role="alert" className="formError">{error}</p>}{success && <p role="status" className="formSuccess">Commande reçue. Notre équipe vous contactera pour la confirmation.</p>}
-          <button disabled={sending || !valid} className="primaryBtn" type="submit">{sending ? 'Envoi en cours…' : `Confirmer ma commande · ${money.format(total)}`}</button>
+          {!catalogueReady && <p role="status">Vérification du prix et du stock en cours. La commande sera disponible après connexion.</p>}
+          <button disabled={sending || !valid || !catalogueReady} className="primaryBtn" type="submit">{sending ? 'Envoi en cours…' : `Confirmer ma commande · ${money.format(total)}`}</button>
         </form>
       </div>
     </main>

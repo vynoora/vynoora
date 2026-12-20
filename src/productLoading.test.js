@@ -2,6 +2,18 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { setImmediate } from 'node:timers'
+import { cachedProducts } from './firebaseRest.js'
+
+test('the public cache is available for repeat visits and expires after a day', () => {
+  const originalStorage = globalThis.localStorage
+  let entry = JSON.stringify({ savedAt: Date.now(), products: [{ id: 'p1', name: 'Produit' }] })
+  globalThis.localStorage = { getItem: () => entry }
+  try {
+    assert.equal(cachedProducts()[0].name, 'Produit')
+    entry = JSON.stringify({ savedAt: Date.now() - 86400001, products: [{ id: 'p1' }] })
+    assert.deepEqual(cachedProducts(), [])
+  } finally { globalThis.localStorage = originalStorage }
+})
 
 test('product loading retains the last catalogue on failure and accepts an empty catalogue', async () => {
   const sourceURL = new URL('./firebaseRest.js', import.meta.url)
@@ -12,6 +24,8 @@ test('product loading retains the last catalogue on failure and accepts an empty
   const { listenProducts } = await import(`data:text/javascript,${encodeURIComponent(source)}`)
   const originalFetch = globalThis.fetch
   const originalWindow = globalThis.window
+  const originalDocument = globalThis.document
+  globalThis.document = { hidden: false }
   let refresh
   globalThis.window = { setInterval: callback => { refresh = callback; return 1 }, clearInterval: () => {} }
   let mode = 'success'
@@ -34,5 +48,5 @@ test('product loading retains the last catalogue on failure and accepts an empty
     assert.deepEqual(values.at(-1), [])
     assert.equal(errors.at(-1), '')
     stop()
-  } finally { globalThis.fetch = originalFetch; globalThis.window = originalWindow }
+  } finally { globalThis.fetch = originalFetch; globalThis.window = originalWindow; globalThis.document = originalDocument }
 })

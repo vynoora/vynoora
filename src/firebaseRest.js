@@ -14,6 +14,14 @@ const baseUrl = hasFirebase
   ? `https://firestore.googleapis.com/v1/projects/${config.projectId}/databases/(default)/documents`
   : ''
 const localKey = 'vynoora-local-data'
+const productCacheKey = 'vynoora-public-products-cache-v1'
+
+export function cachedProducts() {
+  try {
+    const cache = JSON.parse(localStorage.getItem(productCacheKey) || 'null')
+    return cache && Date.now() - cache.savedAt < 86400000 && Array.isArray(cache.products) ? cache.products : []
+  } catch { return [] }
+}
 const adminTokenKey = 'vynoora-admin-token'
 const adminRefreshKey = 'vynoora-admin-refresh-token'
 let refreshPending
@@ -140,13 +148,16 @@ export function listenProducts(callback, onError = () => {}) {
     try {
       if (!hasFirebase && import.meta.env?.PROD) throw new Error('Firebase non configuré')
       const products = await getCollection('products')
-      if (active) { callback(products); onError('') }
+      if (active) {
+        try { localStorage.setItem(productCacheKey, JSON.stringify({ savedAt: Date.now(), products })) } catch { /* Cache is optional. */ }
+        callback(products); onError('')
+      }
     } catch {
       if (active) onError('Les produits sont temporairement indisponibles. Nouvelle tentative en cours.')
     } finally { pending = false }
   }
   load()
-  const timer = window.setInterval(load, 15000)
+  const timer = window.setInterval(() => { if (!document.hidden) load() }, 120000)
   return () => {
     active = false
     window.clearInterval(timer)
@@ -156,12 +167,12 @@ export function listenProducts(callback, onError = () => {}) {
 export function listenAdminData(token, callback) {
   let active = true
   const load = async () => {
-    const [products, orders] = await Promise.all([getCollection('products', token), getCollection('orders', token)])
-    if (active) callback({ products, orders: orders.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))) })
+    const orders = await getCollection('orders', token)
+    if (active) callback({ orders: orders.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))) })
   }
   const refresh = () => load().catch(() => {})
   refresh()
-  const timer = window.setInterval(refresh, 10000)
+  const timer = window.setInterval(() => { if (!document.hidden) refresh() }, 60000)
   return () => {
     active = false
     window.clearInterval(timer)
@@ -265,7 +276,7 @@ export function listenComplaints(token, callback, onError) {
     } catch { if (active) onError('Impossible de charger les réclamations. Vérifiez la connexion et les règles Firebase de la collection complaints.') }
   }
   load()
-  const timer = window.setInterval(load, 10000)
+  const timer = window.setInterval(() => { if (!document.hidden) load() }, 60000)
   return () => { active = false; window.clearInterval(timer) }
 }
 
@@ -324,7 +335,7 @@ export function listenSiteSettings(callback, onError = () => {}) {
   window.addEventListener('storage', changed)
   window.addEventListener(settingsEvent, changed)
   load()
-  const timer = window.setInterval(load, 5000)
+  const timer = window.setInterval(() => { if (!document.hidden) load() }, 120000)
   return () => { active = false; window.clearInterval(timer); window.removeEventListener('storage', changed); window.removeEventListener(settingsEvent, changed) }
 }
 

@@ -29,6 +29,7 @@ import {
   deleteProduct,
   listenAdminData,
   listenProducts,
+  cachedProducts,
   loginAdmin,
   saveProduct,
 } from './firebaseRest'
@@ -55,7 +56,7 @@ function navigate(path) {
 
 function App() {
   const [route, setRoute] = useState(pathFromLocation())
-  const [products, setProducts] = useState([])
+  const [products, setProducts] = useState(cachedProducts)
   const [productsLoading, setProductsLoading] = useState(true)
   const [productsError, setProductsError] = useState('')
   const [orders, setOrders] = useState([])
@@ -81,16 +82,16 @@ function App() {
   useEffect(() => listenSiteSettings(setSiteSettings, setSiteSettingsError), [])
 
   useEffect(() => {
-    if (!admin) return undefined
+    if (!admin || !route.startsWith('/admin')) return undefined
     return listenAdminData(admin, ({ orders: liveOrders }) => {
       setOrders(liveOrders)
     })
-  }, [admin])
+  }, [admin, route])
 
   useEffect(() => {
-    if (!admin) return undefined
+    if (!admin || !route.startsWith('/admin')) return undefined
     return listenComplaints(admin, items => { setComplaints(items); setComplaintsError('') }, setComplaintsError)
-  }, [admin])
+  }, [admin, route])
 
   useEffect(() => {
     if (!toast) return undefined
@@ -166,6 +167,7 @@ function App() {
     <ProductPurchase
       key={selectedProduct.id}
       product={selectedProduct}
+      catalogueReady={!productsLoading && !productsError}
       onOrder={async (payload) => {
         await createOrder(payload)
         showToast('Commande recue. Nous vous contacterons rapidement.')
@@ -184,13 +186,13 @@ function App() {
   ) : route === '/conditions' ? (
     <PolicyPage />
   ) : (
-    <HomePage settings={siteSettings} packs={products.filter(product => isPack(product) && `${product.name} ${product.short}`.toLowerCase().includes(query.toLowerCase()))} products={filteredProducts.filter(product => !isPack(product))} activeCategory={activeCategory} setActiveCategory={setActiveCategory} query={query} setQuery={setQuery} />
+    <HomePage settings={siteSettings} packs={products.filter(product => isPack(product) && `${product.name} ${product.short}`.toLowerCase().includes(query.toLowerCase()))} products={filteredProducts.filter(product => !isPack(product))} productsLoading={productsLoading} productsError={productsError} activeCategory={activeCategory} setActiveCategory={setActiveCategory} query={query} setQuery={setQuery} />
   )
 
   return (
     <>
       <Header query={query} setQuery={setQuery} announcements={siteSettings.announcements} />
-      {productsError && <p className="productsLoadError" role="status">{productsError}</p>}
+      {productsError && <p className="productsLoadError" role="status">{productsError}{products.length > 0 ? ' Les produits affichés peuvent ne pas être à jour.' : ''}</p>}
       {page}
       <Footer settings={siteSettings} />
       <a className="whatsappFloat" href={whatsappLink(siteSettings.whatsapp)} target="_blank" rel="noopener noreferrer" aria-label="Contacter Vynoora sur WhatsApp"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 11.5a9 9 0 0 1-13.5 7.8L3 21l1.7-4.5A9 9 0 1 1 21 11.5Z" /><path d="M8 7c0 5 4 9 9 9l1-3-3-1-1 2c-2-1-3-2-4-4l2-1-1-3Z" /></svg><span>WhatsApp</span></a>
@@ -229,7 +231,7 @@ function Header({ query, setQuery, announcements }) {
   )
 }
 
-function HomePage({ settings, packs, products, activeCategory, setActiveCategory, query, setQuery }) {
+function HomePage({ settings, packs, products, productsLoading, productsError, activeCategory, setActiveCategory, query, setQuery }) {
   return (
     <main>
       <HeroCarousel slides={settings.slides} />
@@ -257,7 +259,7 @@ function HomePage({ settings, packs, products, activeCategory, setActiveCategory
           <div><p className="eyebrow">Boutique</p><h2>Produits disponibles</h2></div>
           <input className="filterInput" placeholder="Nom du produit..." value={query} onChange={(event) => setQuery(event.target.value)} />
         </div>
-        <div className="productGrid">{products.length === 0 && <p className="emptyProducts">Aucun produit trouvé. Essayez un autre nom ou une autre catégorie.</p>}{products.map((product) => <ProductCard key={product.id} product={product} />)}</div>
+        <div className="productGrid">{products.length === 0 && <p className="emptyProducts">{productsLoading ? 'Chargement des produits…' : productsError || 'Aucun produit trouvé. Essayez un autre nom ou une autre catégorie.'}</p>}{products.map((product) => <ProductCard key={product.id} product={product} />)}</div>
       </section>
 
       <section className="section packsSection" id="packs" aria-labelledby="packs-title">
