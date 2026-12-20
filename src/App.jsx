@@ -121,6 +121,7 @@ function App() {
       }}
       onLogout={() => {
         localStorage.removeItem('vynoora-admin-token')
+        localStorage.removeItem('vynoora-admin-refresh-token')
         setAdmin('')
       }}
       siteSettings={siteSettings}

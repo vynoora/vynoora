@@ -14,6 +14,30 @@ const baseUrl = hasFirebase
   ? `https://firestore.googleapis.com/v1/projects/${config.projectId}/databases/(default)/documents`
   : ''
 const localKey = 'vynoora-local-data'
+const adminTokenKey = 'vynoora-admin-token'
+const adminRefreshKey = 'vynoora-admin-refresh-token'
+let refreshPending
+
+async function refreshAdminToken() {
+  const refreshToken = localStorage.getItem(adminRefreshKey)
+  if (!refreshToken) throw new Error('Votre session a expiré. Copiez vos modifications, puis déconnectez-vous et reconnectez-vous.')
+  if (!refreshPending) {
+    refreshPending = (async () => {
+      const response = await fetch(`https://securetoken.googleapis.com/v1/token?key=${config.apiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: refreshToken }),
+      })
+      if (!response.ok) throw new Error('Votre session a expiré. Copiez vos modifications, puis déconnectez-vous et reconnectez-vous.')
+      const data = await response.json()
+      if (!data.id_token || !data.refresh_token || localStorage.getItem(adminRefreshKey) !== refreshToken) throw new Error('Session modifiée. Reconnectez-vous.')
+      localStorage.setItem(adminTokenKey, data.id_token)
+      localStorage.setItem(adminRefreshKey, data.refresh_token)
+      return data.id_token
+    })().finally(() => { refreshPending = undefined })
+  }
+  return refreshPending
+}
 
 function readLocal() {
   const saved = localStorage.getItem(localKey)
@@ -55,16 +79,19 @@ function decodeDoc(doc) {
 
 async function request(path, options = {}) {
   const token = options.token
-  const response = await fetch(`${baseUrl}${path}${path.includes('?') ? '&' : '?'}key=${config.apiKey}`, {
+  const send = accessToken => fetch(`${baseUrl}${path}${path.includes('?') ? '&' : '?'}key=${config.apiKey}`, {
     ...options,
     cache: 'no-store',
     headers: {
       'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       ...(options.headers || {}),
     },
   })
-  if (!response.ok) { const error = new Error(await response.text()); error.status = response.status; throw error }
+  const currentToken = token && typeof localStorage !== 'undefined' ? localStorage.getItem(adminTokenKey) || token : token
+  let response = await send(currentToken)
+  if (response.status === 401 && token) response = await send(await refreshAdminToken())
+  if (!response.ok) { const error = new Error(response.status === 401 ? 'Connexion expirée. Copiez vos modifications, puis reconnectez-vous.' : await response.text()); error.status = response.status; throw error }
   return response.status === 204 ? null : response.json()
 }
 
@@ -150,6 +177,8 @@ export async function loginAdmin(email, password) {
   })
   if (!response.ok) throw new Error('Connexion impossible')
   const data = await response.json()
+  if (!data.idToken || !data.refreshToken) throw new Error('Connexion impossible. Réessayez.')
+  localStorage.setItem(adminRefreshKey, data.refreshToken)
   return data.idToken
 }
 
